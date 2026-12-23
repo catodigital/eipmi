@@ -259,15 +259,18 @@ encode_transport(?SET_LAN_CONFIGURATION_PARAMETERS, Properties) ->
                         0 -> 0;
                         1 -> proplists:get_value(vlan, Properties, 0)
                     end,
-                <<0:4, Hi:4, Low:8>> = binary:encode_unsigned(Vlan, little),
-                <<Low:8, E:1, 0:3, Hi:4>>
+                case binary:encode_unsigned(Vlan, little) of
+                  <<Low:8>> -> <<Low:8, E:1, 0:3, 0:4>>;
+                  <<0:4, Hi:4, Low:8>> -> <<Low:8, E:1, 0:3, Hi:4>>
+                end
         end,
     <<0:4, ?IPMI_REQUESTED_CHANNEL:4, P:8, D/binary>>;
 encode_transport(?GET_LAN_CONFIGURATION_PARAMETERS, Properties) ->
+    C = proplists:get_value(channel, Properties, ?IPMI_REQUESTED_CHANNEL),
     P = proplists:get_value(parameter, Properties),
     S = proplists:get_value(set, Properties, 0),
     B = proplists:get_value(block, Properties, 0),
-    <<0:1, 0:3, ?IPMI_REQUESTED_CHANNEL:4, P:8, S:8, B:8>>.
+    <<0:1, 0:3, C:4, P:8, S:8, B:8>>.
 
 %%------------------------------------------------------------------------------
 %% @private
